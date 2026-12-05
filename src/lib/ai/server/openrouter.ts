@@ -8,7 +8,8 @@ import {
   type OpenRouterProviderModels,
 } from "../openrouter-types";
 
-export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+// GetMax: AI_GATEWAY_BASE_URL points every model call at our own OpenAI-compatible router.
+export const OPENROUTER_BASE_URL = process.env.AI_GATEWAY_BASE_URL?.trim() || "https://openrouter.ai/api/v1";
 
 /** One OpenAI-compatible client for every server-side model call. */
 export function createOpenRouterClient(apiKey: string, timeout = 30_000) {

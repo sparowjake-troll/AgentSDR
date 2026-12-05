@@ -16,6 +16,9 @@ export async function getOpenRouterRuntime(
   requested?: OpenRouterModelSelection,
   timeout = 30_000,
 ) {
+  const gateway = gatewayRuntime(requested, timeout);
+  if (gateway) return gateway;
+
   const settings = await getByokSettings();
   if (!settings.byokOnlyConfirmed) {
     throw new Error("OpenRouter BYOK-only routing is not confirmed in AI Settings");
@@ -43,6 +46,27 @@ export async function getOpenRouterRuntime(
     client: createOpenRouterClient(credentials.apiKey, timeout),
     apiKey: credentials.apiKey,
     connection,
+    selection,
+    provider,
+  };
+}
+
+/**
+ * GetMax: with AI_GATEWAY_BASE_URL + AI_GATEWAY_API_KEY set, every org uses the
+ * server's own router (OmniRoute) and skips the OpenRouter BYOK setup.
+ * AI_GATEWAY_MODEL is the default; a caller's own "vendor/model" id is kept.
+ */
+function gatewayRuntime(requested: OpenRouterModelSelection | undefined, timeout: number) {
+  const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
+  if (!process.env.AI_GATEWAY_BASE_URL?.trim() || !apiKey) return null;
+  const fallback = process.env.AI_GATEWAY_MODEL?.trim() || "auto/best-chat";
+  const modelId = requested?.modelId?.includes("/") && process.env.AI_GATEWAY_KEEP_MODELS === "1" ? requested.modelId : fallback;
+  const selection = { provider: requested?.provider ?? "gateway", modelId } as OpenRouterModelSelection;
+  const provider: StrictOpenRouterRouting = strictProviderRouting(selection.provider);
+  return {
+    client: createOpenRouterClient(apiKey, timeout),
+    apiKey,
+    connection: { id: "gateway", providerKey: "openrouter", name: "AI gateway", enabled: true, verified: true },
     selection,
     provider,
   };
