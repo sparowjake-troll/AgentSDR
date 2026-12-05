@@ -111,6 +111,11 @@ export function proxy(request: NextRequest) {
     if (auth === `Bearer ${cronSecret}`) return NextResponse.next();
   }
 
+  // GetMax: people import with an org API key; the route itself validates the key and scope.
+  if (pathname === "/api/leads/people/import" && request.headers.get("authorization")?.startsWith("Bearer asdr_")) {
+    return NextResponse.next();
+  }
+
   // Optimistic check only: a Better Auth session cookie is present. Better
   // Auth's docs are explicit that this does not validate it — the real check
   // (valid session, active organization, current membership) is

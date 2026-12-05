@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { upsertManualPerson, type ManualPersonInput } from "@/lib/leads/manualImport";
 import { parseImportRows } from "@/lib/leads/importRows";
 import { authContextErrorResponse, withOrgContext } from "@/lib/auth/context";
+import { withApiKey } from "@/lib/publicApi/http";
 
 export const dynamic = "force-dynamic";
 const MAX_ROWS = 5000;
@@ -14,6 +15,10 @@ function parseRows(buffer: ArrayBuffer): ManualPersonInput[] {
 }
 
 export async function POST(req: NextRequest) {
+  // GetMax: an org API key with crm:write may bulk-import people too (loader scripts).
+  if (req.headers.get("authorization")?.startsWith("Bearer asdr_")) {
+    return withApiKey(req, "crm:write", () => importPeople(req));
+  }
   try {
     return await withOrgContext(req, () => importPeople(req));
   } catch (error) {
